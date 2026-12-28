@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.1.0-beta"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+        with:
+          path: QuestCord-RS
+
+      - name: Checkout Sunbird
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUNBIRD_REPOSITORY || 'sunbird-tools/sunbird' }}
+          ref: ${{ vars.SUNBIRD_REF || 'main' }}
+          token: ${{ secrets.SUNBIRD_TOKEN || github.token }}
+          path: sunbird
+
+      - name: Verify tag matches Cargo version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' QuestCord-RS/Cargo.toml | head -n 1)"
+          expected="v${version}"
+          if [ "$TAG" != "$expected" ]; then
+            echo "Tag $TAG does not match Cargo version $expected" >&2
+            exit 1
+          fi
+
+      - name: Link Sunbird workspace dependency
+        run: |
+          target="$(cd QuestCord-RS && realpath ../../../../sunbird)"
+          sudo mkdir -p "$(dirname "$target")"
+          sudo ln -sfn "$GITHUB_WORKSPACE/sunbird" "$target"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-20
+          components: rust-src
+          targets: wasm32-unknown-unknown
+
+      - name: Install Binaryen
+        run: npm install --no-save binaryen
+
+      - name: Test core
+        run: cargo test -p questcord-core --manifest-path Cargo.toml
+        working-directory: QuestCord-RS
+
+      - name: Build plugin-pack
+        run: cargo build --release -p plugin-pack
+        working-directory: sunbird
+
+      - name: Build plugin
+        run: ./scripts/build-plugin.ps1
+        working-directory: QuestCord-RS
+        shell: pwsh
+        env:
+          SUNBIRD_PLUGIN_PACK: ${{ github.workspace }}/sunbird/target/release/plugin-pack
+          WASM_OPT: ${{ github.workspace }}/node_modules/.bin/wasm-opt
+
+      - name: Write checksum
+        run: sha256sum questcord.wasm > questcord.wasm.sha256
+        working-directory: QuestCord-RS/dist
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: questcord-${{ inputs.tag || github.ref_name }}
+          path: |
+            QuestCord-RS/dist/questcord.wasm
+            QuestCord-RS/dist/questcord.wasm.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: QuestCord-RS ${{ inputs.tag || github.ref_name }}
+          files: |
+            QuestCord-RS/dist/questcord.wasm
+            QuestCord-RS/dist/questcord.wasm.sha256
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          body_path: QuestCord-RS/.github/RELEASE_NOTES.md

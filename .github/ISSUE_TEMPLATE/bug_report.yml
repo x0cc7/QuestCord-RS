@@ -1,0 +1,33 @@
+---
+name: Bug report
+description: Report something that is broken or behaves oddly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What went wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin and Discord build
+      placeholder: QuestCord-RS 0.4.0, Discord 2.0.x
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant Questcord lines from DevTools if you have them.
+      render: text

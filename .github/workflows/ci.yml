@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+        with:
+          path: QuestCord-RS
+
+      - name: Checkout Sunbird
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUNBIRD_REPOSITORY || 'sunbird-tools/sunbird' }}
+          ref: ${{ vars.SUNBIRD_REF || 'main' }}
+          token: ${{ secrets.SUNBIRD_TOKEN || github.token }}
+          path: sunbird
+
+      - name: Link Sunbird workspace dependency
+        run: |
+          target="$(cd QuestCord-RS && realpath ../../../../sunbird)"
+          sudo mkdir -p "$(dirname "$target")"
+          sudo ln -sfn "$GITHUB_WORKSPACE/sunbird" "$target"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-20
+          components: rust-src
+          targets: wasm32-unknown-unknown
+
+      - name: Run core tests
+        run: cargo test -p questcord-core --manifest-path Cargo.toml
+        working-directory: QuestCord-RS

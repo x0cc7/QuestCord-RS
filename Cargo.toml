@@ -1,0 +1,20 @@
+[workspace]
+members = [ "questcord-core", "questcord" ]
+default-members = [ "questcord-core" ]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-beta"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+questcord-core = { path = "questcord-core" }
+sunbird-sdk = { path = "../../../../sunbird/crates/sdk" }
+
+[profile.release]
+codegen-units = 1
+lto           = true
+opt-level     = "z"
+panic         = "abort"
+strip         = true

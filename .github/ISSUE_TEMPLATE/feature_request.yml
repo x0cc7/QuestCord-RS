@@ -1,0 +1,24 @@
+---
+name: Feature request
+description: Suggest a change or a new behavior
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem
+      description: What is missing or annoying right now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should happen
+      description: Describe the behavior you want.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Other options you thought about.

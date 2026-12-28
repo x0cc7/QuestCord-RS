@@ -1,0 +1,10 @@
+# Rust build output
+/target/
+/Cargo.lock
+
+# Built plugin components are produced by scripts/build-plugin.ps1
+/dist/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
